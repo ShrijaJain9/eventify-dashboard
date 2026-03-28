@@ -1,0 +1,158 @@
+
+<!DOCTYPE html>
+<html>
+<head>
+<title>Eventify Premium Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background: #f6efe7;
+    margin: 0;
+    padding: 20px;
+}
+h1 {
+    text-align: center;
+    color: #e07a5f;
+}
+.container {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 20px;
+}
+.card {
+    background: #fff;
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+.kpis {
+    display: flex;
+    justify-content: space-around;
+    margin-bottom: 20px;
+}
+.kpi {
+    background: #fff;
+    padding: 15px;
+    border-radius: 10px;
+    text-align: center;
+    width: 22%;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+}
+select {
+    margin-bottom: 10px;
+    padding: 5px;
+}
+</style>
+</head>
+
+<body>
+
+<h1>Eventify Sales Dashboard</h1>
+
+<div class="kpis">
+    <div class="kpi"><h3 id="totalRevenue"></h3><p>Total Revenue</p></div>
+    <div class="kpi"><h3 id="bestService"></h3><p>Best Service</p></div>
+    <div class="kpi"><h3 id="bestMonth"></h3><p>Best Month</p></div>
+    <div class="kpi"><h3 id="avgSales"></h3><p>Avg Monthly</p></div>
+</div>
+
+<select id="serviceFilter">
+    <option value="All">All Services</option>
+</select>
+
+<div class="container">
+    <div class="card"><canvas id="lineChart"></canvas></div>
+    <div class="card"><canvas id="barChart"></canvas></div>
+    <div class="card"><canvas id="pieChart"></canvas></div>
+    <div class="card"><canvas id="stackedChart"></canvas></div>
+</div>
+
+<script>
+const data = [
+{"Service":"AI Planning","Jan":10,"Feb":20,"Mar":30,"Apr":25,"May":40,"Jun":35,"Jul":50,"Aug":45,"Sep":60,"Oct":55,"Nov":70,"Dec":65,"Total":505},
+{"Service":"Guest Experience","Jan":15,"Feb":25,"Mar":20,"Apr":30,"May":35,"Jun":40,"Jul":45,"Aug":50,"Sep":55,"Oct":60,"Nov":65,"Dec":70,"Total":510},
+{"Service":"Decor","Jan":20,"Feb":30,"Mar":25,"Apr":35,"May":40,"Jun":45,"Jul":50,"Aug":55,"Sep":60,"Oct":65,"Nov":70,"Dec":75,"Total":570}
+];
+
+const months = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+
+// Populate filter
+const filter = document.getElementById("serviceFilter");
+data.forEach(d => {
+    let opt = document.createElement("option");
+    opt.value = d.Service;
+    opt.text = d.Service;
+    filter.appendChild(opt);
+});
+
+function calculateKPIs(filtered){
+    let total = filtered.reduce((s,d)=>s+d.Total,0);
+    document.getElementById("totalRevenue").innerText = total;
+
+    let best = filtered.reduce((a,b)=> a.Total>b.Total?a:b);
+    document.getElementById("bestService").innerText = best.Service;
+
+    let monthTotals = months.map(m => filtered.reduce((s,d)=>s+d[m],0));
+    let maxMonthIndex = monthTotals.indexOf(Math.max(...monthTotals));
+    document.getElementById("bestMonth").innerText = months[maxMonthIndex];
+
+    document.getElementById("avgSales").innerText = Math.round(total/12);
+}
+
+let charts = {};
+
+function renderCharts(filtered){
+
+    let monthlyTotals = months.map(m => filtered.reduce((s,d)=>s+d[m],0));
+
+    if(charts.line) charts.line.destroy();
+    charts.line = new Chart(document.getElementById("lineChart"), {
+        type: 'line',
+        data: {labels: months, datasets:[{label:"Sales", data: monthlyTotals}]}
+    });
+
+    if(charts.bar) charts.bar.destroy();
+    charts.bar = new Chart(document.getElementById("barChart"), {
+        type: 'bar',
+        data: {labels: filtered.map(d=>d.Service),
+               datasets:[{label:"Total", data: filtered.map(d=>d.Total)}]}
+    });
+
+    if(charts.pie) charts.pie.destroy();
+    charts.pie = new Chart(document.getElementById("pieChart"), {
+        type: 'pie',
+        data: {labels: filtered.map(d=>d.Service),
+               datasets:[{data: filtered.map(d=>d.Total)}]}
+    });
+
+    if(charts.stack) charts.stack.destroy();
+    charts.stack = new Chart(document.getElementById("stackedChart"), {
+        type: 'bar',
+        data: {
+            labels: months,
+            datasets: filtered.map(d => ({
+                label: d.Service,
+                data: months.map(m=>d[m])
+            }))
+        },
+        options: {scales:{x:{stacked:true}, y:{stacked:true}}}
+    });
+}
+
+function update(){
+    let val = filter.value;
+    let filtered = val==="All"? data : data.filter(d=>d.Service===val);
+    calculateKPIs(filtered);
+    renderCharts(filtered);
+}
+
+filter.addEventListener("change", update);
+
+// Initial load
+update();
+
+</script>
+
+</body>
+</html>
